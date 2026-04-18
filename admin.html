@@ -1,0 +1,528 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Seva Sadan – Staff Admin</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@400;700&family=Cinzel:wght@400;600;700&family=Crimson+Pro:ital,wght@0,300;0,400;0,600;1,400&display=swap" rel="stylesheet">
+
+<style>
+:root {
+  --crimson: #8B0000;
+  --gold:    #C9A84C;
+  --gold-lt: #F0D080;
+  --saffron: #E8862A;
+  --ivory:   #FDF6E3;
+  --parchment: #F5ECD7;
+  --deep:    #1A0A00;
+  --mid:     #3D1A00;
+  --muted:   #7A5C3A;
+  --success: #2E7D32;
+}
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: 'Crimson Pro', Georgia, serif;
+  background: var(--ivory);
+  color: var(--deep);
+  min-height: 100vh;
+}
+
+/* ── Views ── */
+.view { display: none; animation: fadeIn .35s ease; }
+.view.active { display: block; }
+@keyframes fadeIn { from { opacity:0; transform:translateY(10px); } to { opacity:1; transform:none; } }
+
+/* ── Shared input/button base ── */
+.lbl {
+  display: block; font-family: 'Cinzel', serif;
+  font-size: 10px; letter-spacing: 1.5px; text-transform: uppercase;
+  color: var(--muted); margin-bottom: 5px;
+}
+.inp {
+  width: 100%; padding: 11px 13px; border-radius: 8px;
+  border: 1.5px solid rgba(201,168,76,.4);
+  background: var(--ivory); color: var(--deep);
+  font-family: 'Crimson Pro', serif; font-size: 15px;
+  outline: none; transition: border-color .2s, box-shadow .2s;
+}
+.inp:focus { border-color: var(--gold); box-shadow: 0 0 0 3px rgba(201,168,76,.15); }
+
+.btn {
+  width: 100%; padding: 13px 20px; border-radius: 8px; border: none; cursor: pointer;
+  font-family: 'Cinzel', serif; font-size: 12px; font-weight: 600;
+  letter-spacing: 1px; text-transform: uppercase; transition: all .22s;
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+}
+.btn-primary {
+  background: linear-gradient(135deg, var(--crimson), #6b0000);
+  color: var(--gold-lt); border: 1px solid rgba(201,168,76,.5);
+  box-shadow: 0 4px 14px rgba(139,0,0,.3);
+}
+.btn-primary:hover { transform: translateY(-2px); box-shadow: 0 7px 20px rgba(139,0,0,.45); }
+.btn-ghost {
+  background: transparent; color: var(--crimson);
+  border: 1.5px solid var(--crimson); font-size: 11px; padding: 10px;
+}
+.btn-ghost:hover { background: var(--crimson); color: var(--ivory); }
+.btn-gold {
+  background: linear-gradient(135deg, #b8942a, var(--gold));
+  color: var(--deep); border: 1px solid var(--gold-lt);
+  box-shadow: 0 4px 14px rgba(201,168,76,.3);
+}
+.btn-gold:hover { transform: translateY(-2px); box-shadow: 0 7px 20px rgba(201,168,76,.45); }
+
+.card {
+  background: var(--parchment);
+  border: 1px solid rgba(201,168,76,.3);
+  border-radius: 12px; padding: 18px;
+  box-shadow: 0 2px 12px rgba(139,0,0,.07);
+  position: relative; overflow: hidden;
+}
+.card::before {
+  content: '';
+  position: absolute; top: 0; left: 0; right: 0; height: 3px;
+  background: linear-gradient(90deg, var(--crimson), var(--gold), var(--saffron), var(--gold), var(--crimson));
+}
+
+.body { padding: 18px 16px; display: flex; flex-direction: column; gap: 14px; max-width: 500px; margin: 0 auto; }
+.err { color: var(--crimson); font-size: 13px; text-align: center; display: none; padding: 4px 0; }
+
+/* ── Admin header ── */
+#view-admin { min-height: 100vh; display: flex; flex-direction: column; }
+.adm-top {
+  background: var(--deep); color: var(--gold);
+  padding: 13px 16px;
+  font-family: 'Cinzel', serif; font-size: 12px; letter-spacing: 1.5px;
+  display: flex; align-items: center; justify-content: space-between;
+}
+.adm-date { font-size: 11px; opacity:.6; }
+
+/* ── Now serving bar ── */
+.now-bar {
+  background: linear-gradient(135deg, var(--crimson), #6b0000);
+  color: var(--gold-lt); padding: 10px 16px; text-align: center;
+  border-bottom: 2px solid var(--gold);
+}
+.now-num { font-family: 'Cinzel Decorative', serif; font-size: 38px; color: var(--gold); line-height: 1; }
+.now-lbl { font-size: 9px; letter-spacing: 3px; opacity:.75; text-transform: uppercase; }
+
+/* ── Stats ── */
+.stats-grid {
+  display: grid; grid-template-columns: repeat(4,1fr); gap: 8px;
+  padding: 12px; background: var(--parchment);
+  border-bottom: 1px solid rgba(201,168,76,.2);
+}
+.stat { text-align: center; padding: 10px 4px; border-radius: 8px; border: 1px solid rgba(201,168,76,.2); background: white; }
+.stat-n { font-family: 'Cinzel Decorative', serif; font-size: 22px; line-height: 1; }
+.stat-l { font-size: 9px; color: var(--muted); letter-spacing: 1px; text-transform: uppercase; margin-top: 2px; }
+.c-red  { color: var(--crimson); }
+.c-gold { color: var(--gold); }
+.c-org  { color: var(--saffron); }
+.c-grn  { color: var(--success); }
+
+/* ── Day selector & filters ── */
+.day-selector {
+  display: flex; align-items: center; gap: 8px;
+  padding: 8px 12px; background: var(--parchment);
+  border-bottom: 1px solid rgba(201,168,76,.15);
+}
+.day-selector label { font-family: 'Cinzel', serif; font-size: 10px; letter-spacing: 1px; color: var(--muted); text-transform: uppercase; }
+.day-inp {
+  flex: 1; padding: 6px 10px; border-radius: 6px;
+  border: 1px solid rgba(201,168,76,.35); background: var(--ivory);
+  color: var(--deep); font-family: 'Crimson Pro', serif; font-size: 13px; outline: none;
+}
+.day-inp:focus { border-color: var(--gold); }
+
+.filter-row {
+  display: flex; gap: 6px; padding: 10px 12px;
+  background: var(--parchment); border-bottom: 1px solid rgba(201,168,76,.15);
+}
+.fb {
+  flex: 1; padding: 6px 4px; border-radius: 6px;
+  border: 1px solid rgba(201,168,76,.3); background: transparent;
+  color: var(--muted); font-size: 10px; font-family: 'Cinzel', serif;
+  cursor: pointer; transition: all .18s; text-transform: uppercase; letter-spacing: .5px;
+}
+.fb.active { background: var(--crimson); color: var(--gold-lt); border-color: var(--crimson); }
+
+/* ── Token list ── */
+.token-list { flex: 1; overflow-y: auto; padding: 10px; display: flex; flex-direction: column; gap: 8px; }
+
+.ti {
+  background: white; border: 1px solid rgba(201,168,76,.2);
+  border-radius: 10px; padding: 12px;
+  transition: box-shadow .2s; position: relative;
+}
+.ti.called { background: #fffbf0; border-color: var(--saffron); box-shadow: 0 0 12px rgba(232,134,42,.15); }
+.ti.done   { opacity: .4; }
+
+.ti-top { display: flex; align-items: flex-start; gap: 10px; }
+.ti-num { font-family: 'Cinzel Decorative', serif; font-size: 26px; color: var(--crimson); line-height: 1; width: 38px; flex-shrink: 0; text-align: center; }
+.ti-info { flex: 1; min-width: 0; }
+.ti-name { font-weight: 600; font-size: 15px; }
+.ti-meta { font-size: 11px; color: var(--muted); margin-top: 2px; }
+
+.purpose-box {
+  margin-top: 8px; padding: 8px 11px; border-radius: 7px;
+  background: rgba(139,0,0,.05); border-left: 3px solid var(--crimson);
+  font-size: 13px; color: var(--mid); line-height: 1.5;
+}
+.purpose-lbl { font-size: 9px; text-transform: uppercase; letter-spacing: 1.5px; color: var(--muted); margin-bottom: 2px; font-family: 'Cinzel', serif; }
+
+.sb { font-size: 9px; padding: 3px 9px; border-radius: 8px; font-family: 'Cinzel', serif; letter-spacing: .8px; text-transform: uppercase; white-space: nowrap; }
+.sb-waiting { background: rgba(201,168,76,.12); color: #7a5a00; border: 1px solid rgba(201,168,76,.35); }
+.sb-called  { background: rgba(232,134,42,.15); color: #b86010; border: 1px solid rgba(232,134,42,.4); animation: pulse 1.5s ease-in-out infinite; }
+.sb-done    { background: rgba(46,125,50,.1);  color: var(--success); border: 1px solid rgba(46,125,50,.3); }
+@keyframes pulse { 50% { box-shadow: 0 0 8px rgba(232,134,42,.4); } }
+
+.act-row { display: flex; gap: 6px; margin-top: 10px; flex-wrap: wrap; }
+.ab { padding: 5px 12px; border-radius: 6px; border: 1px solid; cursor: pointer; font-size: 10px; font-family: 'Cinzel', serif; letter-spacing: .5px; transition: all .15s; }
+.ab-call { background: var(--saffron); color: white; border-color: var(--saffron); }
+.ab-call:hover { background: #cc6e1a; }
+.ab-done { background: transparent; color: var(--success); border-color: var(--success); }
+.ab-done:hover { background: var(--success); color: white; }
+.ab-del  { background: transparent; color: #c62828; border-color: #c62828; }
+.ab-del:hover  { background: #c62828; color: white; }
+
+.bottom-bar { padding: 12px; background: var(--parchment); border-top: 1px solid rgba(201,168,76,.2); display: flex; gap: 8px; }
+
+.empty-msg { text-align: center; padding: 48px 20px; color: var(--muted); font-style: italic; font-size: 15px; }
+
+/* ── Print styles ── */
+@media print {
+  body { background: white !important; }
+  .no-print { display: none !important; }
+  #view-print { display: block !important; }
+  .view:not(#view-print) { display: none !important; }
+  .print-sheet { width: 148mm; margin: 0 auto; padding: 10mm; text-align: center; font-family: 'Crimson Pro', Georgia, serif; }
+}
+</style>
+</head>
+<body>
+
+<!-- ══════════════════════════════════════
+     VIEW: ADMIN LOGIN
+══════════════════════════════════════ -->
+<div id="view-login" class="view active">
+  <div style="background:linear-gradient(160deg,#6b0000 0%,#8B0000 40%,#5c0000 100%);padding:18px 20px 14px;text-align:center;border-bottom:3px solid #C9A84C;">
+    <div style="font-size:26px;">🕉️</div>
+    <div style="font-family:'Cinzel Decorative',serif;color:#F0D080;font-size:clamp(11px,3.2vw,18px);line-height:1.45;margin:5px 0 2px;">Sri Bala Tripura Sundari<br>Seva Sadan</div>
+    <div style="font-family:'Cinzel',serif;color:rgba(240,208,128,.65);font-size:11px;letter-spacing:2px;text-transform:uppercase;">Staff Admin Panel</div>
+  </div>
+  <div class="body" style="max-width:380px;margin:40px auto 0;padding:20px;">
+    <div class="card">
+      <div style="font-family:'Cinzel',serif;font-size:11px;letter-spacing:2px;color:var(--gold);margin-bottom:14px;text-align:center;">🔐 STAFF ACCESS</div>
+      <div style="margin-bottom:12px;">
+        <label class="lbl">Password</label>
+        <input class="inp" id="adm-pass" type="password" placeholder="Enter staff password"
+               onkeydown="if(event.key==='Enter')checkAdmin()">
+      </div>
+      <div class="err" id="adm-err" style="margin-bottom:10px;">❌ Incorrect password. Please try again.</div>
+      <button class="btn btn-primary" onclick="checkAdmin()">🔓 Login</button>
+    </div>
+    <div style="text-align:center;font-size:11px;color:var(--muted);margin-top:12px;font-style:italic;">
+      Authorised staff only. All actions are logged.
+    </div>
+  </div>
+</div>
+
+
+<!-- ══════════════════════════════════════
+     VIEW: ADMIN DASHBOARD
+══════════════════════════════════════ -->
+<div id="view-admin" class="view">
+  <div class="adm-top">
+    <span>⚙ Seva Sadan — Admin</span>
+    <span class="adm-date" id="adm-date-lbl"></span>
+    <button class="btn btn-ghost"
+            style="width:auto;padding:5px 12px;font-size:10px;color:rgba(201,168,76,.7);border-color:rgba(201,168,76,.3);"
+            onclick="logout()">✕ Logout</button>
+  </div>
+
+  <div id="now-bar" style="display:none;" class="now-bar">
+    <div class="now-lbl">Now Serving</div>
+    <div class="now-num" id="now-num">—</div>
+    <div id="now-name" style="font-size:13px;opacity:.8;"></div>
+  </div>
+
+  <div class="stats-grid">
+    <div class="stat"><div class="stat-n c-red"  id="s-total">0</div><div class="stat-l">Total</div></div>
+    <div class="stat"><div class="stat-n c-gold" id="s-wait">0</div><div class="stat-l">Waiting</div></div>
+    <div class="stat"><div class="stat-n c-org"  id="s-called">0</div><div class="stat-l">Called</div></div>
+    <div class="stat"><div class="stat-n c-grn"  id="s-done">0</div><div class="stat-l">Done</div></div>
+  </div>
+
+  <div class="day-selector">
+    <label for="adm-date">📅 Date:</label>
+    <input type="date" class="day-inp" id="adm-date" onchange="renderAdmin()">
+    <button class="btn btn-ghost" style="width:auto;padding:6px 12px;font-size:10px;" onclick="setAdminDateToday()">Today</button>
+  </div>
+
+  <div class="filter-row">
+    <button class="fb active" onclick="setFilter('all',this)">All</button>
+    <button class="fb" onclick="setFilter('waiting',this)">Waiting</button>
+    <button class="fb" onclick="setFilter('called',this)">Called</button>
+    <button class="fb" onclick="setFilter('done',this)">Done</button>
+  </div>
+
+  <div class="token-list" id="token-list"></div>
+
+  <div class="bottom-bar">
+    <button class="btn btn-gold"   style="flex:1;"                           onclick="callNext()">📣 Call Next Token</button>
+    <button class="btn btn-ghost"  style="width:auto;padding:12px 14px;font-size:11px;" onclick="clearDone()">🗑 Clear Done</button>
+    <button class="btn btn-ghost"  style="width:auto;padding:12px 14px;font-size:11px;" onclick="showPrint()">🖨 Print QR</button>
+  </div>
+</div>
+
+
+<!-- ══════════════════════════════════════
+     VIEW: PRINT QR PAPER
+══════════════════════════════════════ -->
+<div id="view-print" class="view">
+  <div class="body no-print" style="max-width:380px;margin:0 auto;padding-top:16px;">
+    <button class="btn btn-primary" onclick="window.print()">🖨 Print This Paper</button>
+    <button class="btn btn-ghost"   onclick="showView('admin')">← Back to Admin</button>
+  </div>
+
+  <div class="print-sheet" style="max-width:400px;margin:0 auto;padding:24px 20px;text-align:center;">
+    <div style="border:2.5px solid #8B0000;border-radius:12px;padding:20px 16px 24px;background:white;">
+      <div style="font-size:30px;margin-bottom:6px;">🕉️</div>
+      <div style="font-family:'Cinzel Decorative',serif;font-size:13px;color:#8B0000;line-height:1.5;font-weight:700;">
+        Sri Bala Tripura Sundari<br>Seva Sadan
+      </div>
+      <div style="font-family:'Cinzel',serif;font-size:9px;letter-spacing:2px;color:#7A5C3A;text-transform:uppercase;margin-top:3px;">
+        Jyotishya &amp; Anushtana Kendra
+      </div>
+      <div style="font-size:10px;color:#7A5C3A;margin-top:2px;font-style:italic;">📍 Visakhapatnam, Andhra Pradesh</div>
+
+      <div style="border-top:1px solid #C9A84C;margin:16px 0;"></div>
+
+      <div style="font-family:'Cinzel',serif;font-size:11px;color:#3D1A00;letter-spacing:1px;margin-bottom:10px;">
+        📲 SCAN TO BOOK YOUR TOKEN
+      </div>
+
+      <!-- QR points to booking.html only -->
+      <div id="print-qr" style="display:inline-block;padding:10px;border:2px solid #C9A84C;border-radius:8px;background:white;"></div>
+
+      <div style="border-top:1px solid #C9A84C;margin:14px 0 10px;"></div>
+
+      <div style="font-size:12px;color:#3D1A00;line-height:1.7;">
+        1. Scan QR code with your phone camera<br>
+        2. Fill the form with your details &amp; purpose<br>
+        3. Get your token number instantly<br>
+        4. Come to reception when your number is called
+      </div>
+
+      <div style="margin-top:12px;background:#FDF6E3;border-radius:6px;padding:8px 10px;font-size:11px;color:#8B0000;font-family:'Cinzel',serif;letter-spacing:.5px;">
+        ⏰ Only 10 tokens per day &nbsp;|&nbsp; Book early!
+      </div>
+
+      <div style="margin-top:10px;font-size:10px;color:#7A5C3A;font-style:italic;">
+        🙏 Mata Bala Tripura Sundari Anugraham
+      </div>
+    </div>
+  </div>
+</div>
+
+
+<script>
+const MAX_PER_DAY = 10;
+const ADMIN_PASS  = 'sadan2006';
+
+let tokens      = [];
+let counter     = {};
+let adminFilter = 'all';
+
+// ── Storage ────────────────────────────────────────
+async function save() {
+  const payload = JSON.stringify({ tokens, counter });
+  try { await window.storage.set('sbtss_v2', payload); }
+  catch(e) { localStorage.setItem('sbtss_v2', payload); }
+}
+
+async function load() {
+  try {
+    const r = await window.storage.get('sbtss_v2');
+    if (r?.value) { const d = JSON.parse(r.value); tokens = d.tokens||[]; counter = d.counter||{}; }
+  } catch(e) {
+    const r = localStorage.getItem('sbtss_v2');
+    if (r) { const d = JSON.parse(r); tokens = d.tokens||[]; counter = d.counter||{}; }
+  }
+}
+
+// ── View router ────────────────────────────────────
+function showView(v) {
+  document.querySelectorAll('.view').forEach(el => el.classList.remove('active'));
+  const el = document.getElementById('view-' + v);
+  if (el) el.classList.add('active');
+  if (v === 'admin') renderAdmin();
+}
+
+// ── Auth ────────────────────────────────────────────
+function checkAdmin() {
+  const p = document.getElementById('adm-pass').value;
+  const e = document.getElementById('adm-err');
+  if (p === ADMIN_PASS) {
+    document.getElementById('adm-pass').value = '';
+    e.style.display = 'none';
+    showView('admin');
+  } else {
+    e.style.display = 'block';
+  }
+}
+
+function logout() {
+  showView('login');
+}
+
+// ── Admin helpers ──────────────────────────────────
+function todayStr() {
+  return new Date().toISOString().split('T')[0];
+}
+
+function tokensForDate(date) {
+  return tokens.filter(t => t.date === date);
+}
+
+function setAdminDateToday() {
+  document.getElementById('adm-date').value = todayStr();
+  renderAdmin();
+}
+
+function setFilter(f, btn) {
+  adminFilter = f;
+  document.querySelectorAll('.fb').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  renderAdmin();
+}
+
+function renderAdmin() {
+  const dateEl = document.getElementById('adm-date');
+  if (!dateEl.value) dateEl.value = todayStr();
+  const date = dateEl.value;
+
+  document.getElementById('adm-date-lbl').textContent =
+    new Date().toLocaleDateString('en-IN', { weekday:'short', day:'2-digit', month:'short', year:'numeric' });
+
+  const dayTokens = tokensForDate(date).sort((a,b) => a.tokenNum - b.tokenNum);
+
+  document.getElementById('s-total').textContent  = dayTokens.length + '/' + MAX_PER_DAY;
+  document.getElementById('s-wait').textContent   = dayTokens.filter(t=>t.status==='waiting').length;
+  document.getElementById('s-called').textContent = dayTokens.filter(t=>t.status==='called').length;
+  document.getElementById('s-done').textContent   = dayTokens.filter(t=>t.status==='done').length;
+
+  const called = dayTokens.find(t => t.status === 'called');
+  const bar = document.getElementById('now-bar');
+  if (called) {
+    bar.style.display = 'block';
+    document.getElementById('now-num').textContent  = called.tokenNum;
+    document.getElementById('now-name').textContent = called.name;
+  } else bar.style.display = 'none';
+
+  const filtered = adminFilter === 'all' ? dayTokens : dayTokens.filter(t => t.status === adminFilter);
+  const list = document.getElementById('token-list');
+
+  if (!filtered.length) {
+    list.innerHTML = '<div class="empty-msg">🙏 No tokens for this filter</div>';
+    return;
+  }
+
+  list.innerHTML = filtered.map(t => `
+    <div class="ti ${t.status}" id="ti-${t.id}">
+      <div class="ti-top">
+        <div class="ti-num">${t.tokenNum}</div>
+        <div class="ti-info">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;">
+            <div class="ti-name">${t.name}</div>
+            <span class="sb sb-${t.status}">${t.status}</span>
+          </div>
+          <div class="ti-meta">📞 ${t.phone} &nbsp;|&nbsp; Booked: ${t.bookedAt}</div>
+          <div class="ti-meta" style="margin-top:3px;">
+            <span style="background:rgba(139,0,0,.07);padding:2px 8px;border-radius:8px;font-size:11px;color:var(--crimson);border:1px solid rgba(139,0,0,.15);">${t.service}</span>
+          </div>
+        </div>
+      </div>
+      <div class="purpose-box">
+        <div class="purpose-lbl">Purpose / Question</div>
+        ${t.purpose}
+      </div>
+      <div class="act-row">
+        ${t.status==='waiting' ? `<button class="ab ab-call" onclick="callToken(${t.id})">📣 Call</button>` : ''}
+        ${t.status==='called'  ? `<button class="ab ab-done" onclick="doneToken(${t.id})">✓ Done</button>` : ''}
+        <button class="ab ab-del" onclick="delToken(${t.id})">✕ Remove</button>
+      </div>
+    </div>
+  `).join('');
+}
+
+async function callToken(id) {
+  const date = document.getElementById('adm-date').value;
+  tokensForDate(date).forEach(t => { if (t.status==='called') t.status='waiting'; });
+  const t = tokens.find(t=>t.id===id);
+  if (t) t.status = 'called';
+  await save(); renderAdmin();
+}
+
+async function doneToken(id) {
+  const t = tokens.find(t=>t.id===id);
+  if (t) t.status = 'done';
+  await save(); renderAdmin();
+}
+
+async function delToken(id) {
+  tokens = tokens.filter(t=>t.id!==id);
+  await save(); renderAdmin();
+}
+
+async function callNext() {
+  const date = document.getElementById('adm-date').value;
+  const next = tokensForDate(date).sort((a,b)=>a.tokenNum-b.tokenNum).find(t=>t.status==='waiting');
+  if (!next) { alert('No waiting tokens for this day!'); return; }
+  tokensForDate(date).forEach(t => { if(t.status==='called') t.status='waiting'; });
+  next.status = 'called';
+  await save(); renderAdmin();
+}
+
+async function clearDone() {
+  const date = document.getElementById('adm-date').value;
+  if (!confirm('Remove all Done tokens for ' + fmtDate(date) + '?')) return;
+  tokens = tokens.filter(t => !(t.date===date && t.status==='done'));
+  await save(); renderAdmin();
+}
+
+// ── QR Code — points ONLY to booking.html ──────────
+function showPrint() {
+  showView('print');
+  setTimeout(() => {
+    const container = document.getElementById('print-qr');
+    if (container.innerHTML) return; // already generated
+    // Build booking.html URL from current admin.html URL
+    const bookingUrl = window.location.href.replace(/admin\.html([^/]*)$/, 'booking.html');
+    new QRCode(container, {
+      text: bookingUrl,
+      width: 180, height: 180,
+      colorDark: '#1A0A00', colorLight: '#ffffff',
+      correctLevel: QRCode.CorrectLevel.H
+    });
+  }, 200);
+}
+
+// ── Helpers ────────────────────────────────────────
+function fmtDate(d) {
+  if (!d) return '—';
+  const [y,m,day] = d.split('-');
+  return `${day} ${['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][+m-1]} ${y}`;
+}
+
+// ── Init ────────────────────────────────────────────
+(async () => {
+  await load();
+  // Always start at login screen — no hash bypass
+  showView('login');
+})();
+</script>
+</body>
+</html>
